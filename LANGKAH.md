@@ -7,7 +7,7 @@
    - Execute as: Me
    - Who has access: Anyone
    Tekan Deploy, benarkan kebenaran (Google akan minta akses Sheet dan Drive), kemudian salin "Web app URL".
-4. Buka index.html dengan editor teks, cari TAMPAL_URL_APPS_SCRIPT_DI_SINI dan gantikan dengan URL tadi.
+4. Buka config.js dengan editor teks, gantikan TAMPAL_URL_APPS_SCRIPT_DI_SINI dengan URL tadi.
 
 ## B. Letak app di internet (percuma)
 Pilih satu:
