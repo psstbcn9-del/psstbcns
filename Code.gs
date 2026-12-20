@@ -1,6 +1,6 @@
 // PSSTBC N.S – pelayan data (Google Apps Script). Tampal dalam Extensions > Apps Script pada Google Sheet.
 const SID = "1UDqD4_yZIl2baLhaR0xIFT6JQXBobC7UbcJiotB4XC0";
-const COLS = {Pesilat:9, Yuran:9, Program:10, Kehadiran:5, Akaun:6, Pilihan:4, Pengguna:4};
+const COLS = {Pesilat:14, Yuran:9, Program:10, Kehadiran:5, Akaun:6, Pilihan:4, Pengguna:4};
 const ADMIN_ONLY = ["Pengguna"], NOT_KETUA = ["Akaun"];
 const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 const ss = () => SpreadsheetApp.openById(SID);
@@ -62,6 +62,23 @@ function handle(b) {
     const cur = rows(name), ids = {};
     cur.forEach(r => ids[String(r[0])] = 1);
     write(name, cur.concat(b.rows.filter(r => r[0] && !ids[String(r[0])])));
+    return {ok:true};
+  }
+  if (b.action === "ops") {
+    const name = b.sheet;
+    if (!COLS[name]) throw new Error("tab tidak sah");
+    if (role !== "admin" && ADMIN_ONLY.indexOf(name) >= 0) throw new Error("tidak dibenarkan");
+    if (role === "ketua" && NOT_KETUA.indexOf(name) >= 0) throw new Error("tidak dibenarkan");
+    let cur = rows(name), idx = {};
+    const re = () => { idx = {}; cur.forEach((r, i) => idx[String(r[0])] = i); }; re();
+    b.ops.forEach(o => {
+      if (o.op === "upsert") {
+        const id = String(o.row[0]), nr = o.row.slice(0, COLS[name]).map(c => String(c == null ? "" : c).replace(/^'/, ""));
+        while (nr.length < COLS[name]) nr.push("");
+        if (id in idx) { if (role === "admin") cur[idx[id]] = nr; } else { idx[id] = cur.length; cur.push(nr); }
+      } else if (o.op === "remove" && role === "admin") { cur = cur.filter(r => String(r[0]) !== String(o.id)); re(); }
+    });
+    write(name, cur);
     return {ok:true};
   }
   if (b.action === "upload") {
